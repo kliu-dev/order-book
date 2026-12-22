@@ -9,3 +9,8 @@ build/
 *.dSYM/
 a.out
 book
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake-build-*/
