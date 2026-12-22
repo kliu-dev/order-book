@@ -1,0 +1,19 @@
+cmake_minimum_required(VERSION 3.14)
+project(book CXX)
+
+set(CMake_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+add_executable(book src/main.cpp src/engine.cpp)
+target_include_directories(book PRIVATE include)
+
+include(FetchContent)
+FetchContent_Declare(
+  googletest
+  URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.zip
+)
+FetchContent_MakeAvailable(googletest)
+
+add_executable(tests tests/test_book.cpp src/engine.cpp)
+target_include_directories(tests PRIVATE include)
+target_link_libraries(tests PRIVATE GTest::gtest_main)
