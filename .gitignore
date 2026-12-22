@@ -1,0 +1,11 @@
+# macOS
+.DS_Store
+
+# build output
+build/
+*.o
+*.a
+*.dylib
+*.dSYM/
+a.out
+book
