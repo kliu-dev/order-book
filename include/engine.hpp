@@ -48,6 +48,7 @@ class Book {
     ~Book();
 
     std::vector<Trade> add(int order_id, OrderTag tag, int price, int order_vol);
+    std::vector<Trade> market_order(int order_id, OrderTag tag, int order_vol);
 
     void cancel(int order_id);
 
@@ -63,6 +64,8 @@ class Book {
     std::unordered_set<int> m_all_id;
 
     int m_counter = 0;
+    
+    void validate_reg(int order_id, int order_vol);
 
     template <typename Map>
     void rest_order(Map &tree, Order *order);
