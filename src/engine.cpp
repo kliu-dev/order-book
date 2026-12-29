@@ -5,16 +5,27 @@
 #include <functional>
 #include <vector>
 #include <stdexcept>
+#include <limits>
 
 
-std::vector<Trade> Book::add(int order_id, OrderTag tag, int price, int order_vol) {
-  // check that the order id is not a duplicate
+void Book::validate_reg(int order_id, int order_vol) {
+  if (order_vol <= 0) {
+    throw std::invalid_argument("invalid volume");
+  }
+
   if (m_all_id.find(order_id) != m_all_id.end()) {
     throw std::invalid_argument("duplicate order id");
   }
 
-  // add to unordered set
   m_all_id.insert(order_id);
+}
+
+std::vector<Trade> Book::add(int order_id, OrderTag tag, int price, int order_vol) {
+  if (price <= 0) {
+    throw std::invalid_argument("invalid price");
+  }
+
+  validate(order_id, order_vol);
 
   // check if there is a matching trade
   std::vector<Trade> rv;
@@ -34,6 +45,23 @@ std::vector<Trade> Book::add(int order_id, OrderTag tag, int price, int order_vo
     } else {
       rest_order(m_asks_tree, order);
     }
+  }
+
+  return rv;
+}
+
+std::vector<Trade> Book::market_order(int order_id, OrderTag tag, int order_vol) {
+  validate(order_id, order_vol);
+
+  int price;
+  std::vector<Trade> rv;
+
+  if (tag == OrderTag::BID) {
+    price = std::numeric_limits<int>::max();
+    rv = execute(m_asks_tree, order_id, tag, price, order_vol);
+  } else {
+    price = std::numeric_limits<int>::min();
+    rv = execute(m_bids_tree, order_id, tag, price, order_vol);
   }
 
   return rv;
