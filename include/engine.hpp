@@ -60,6 +60,9 @@ class Book {
     std::unordered_map<int, Order*> m_orders_idx;
 
     int m_counter = 0;
+
+    template <typename Map>
+    void rest_order(Map &tree, Order *order);
     
     std::vector<Trade> execute(int order_id, OrderTag tag, int price,
                                int &order_vol);
