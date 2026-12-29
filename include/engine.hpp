@@ -1,0 +1,68 @@
+#ifndef ENGINE_HPP
+#define ENGINE_HPP
+
+#include <map>
+#include <unordered_map>
+#include <functional>
+#include <vector>
+
+enum class OrderTag {
+  BID,
+  ASK
+};
+
+struct Order;
+struct Limit;
+
+struct Order {
+  int id_number;
+  OrderTag tag;
+  int price;
+  int entry_time;
+  int order_vol = 0;
+  Order *next_order = nullptr;
+  Order *prev_order = nullptr;
+  Limit *parent_limit = nullptr;
+};
+
+struct Limit {
+  int limit_price;
+  int total_vol = 0;
+  Order *head_order = nullptr;
+  Order *tail_order = nullptr;
+};
+
+struct Trade {
+  int bid_id;
+  int ask_id;
+  int price;
+  int vol;
+};
+
+const int EMPTY = -1;
+
+
+class Book {
+  public:
+    ~Book();
+
+    std::vector<Trade> add(int order_id, OrderTag tag, int price, int order_vol);
+
+    void cancel(int order_id);
+
+    int best_bid();
+
+    int best_ask();
+
+  private:
+    std::map<int, Limit, std::greater<int>> m_bids_tree;
+    std::map<int, Limit> m_asks_tree;
+    std::unordered_map<int, Order*> m_orders_idx;
+
+    int m_counter = 0;
+    
+    std::vector<Trade> execute(int order_id, OrderTag tag, int price,
+                               int &order_vol);
+};
+
+#endif
