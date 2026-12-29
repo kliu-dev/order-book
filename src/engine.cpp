@@ -7,13 +7,10 @@
 #include <stdexcept>
 
 
-Book::~Book() {
-}
-
 std::vector<Trade> Book::add(int order_id, OrderTag tag, int price, int order_vol) {
   // check that the order id is not a duplicate
   if (m_orders_idx.find(order_id) != m_orders_idx.end()) {
-    throw std::invalid_argument("duplicate order_id");
+    throw std::invalid_argument("duplicate order id");
   }
 
   // check if there is a matching trade
@@ -44,6 +41,40 @@ std::vector<Trade> Book::add(int order_id, OrderTag tag, int price, int order_vo
 }
 
 void Book::cancel(int order_id) {
+  // check if order exists
+  if (m_orders_idx.find(order_id) == m_orders_idx.end()) {
+    throw std::invalid_argument("order id does not exist");
+  }
+
+  // cancel order
+  Order *order = m_orders_idx[order_id];
+  order->parent_limit->total_vol -= order->order_vol;
+
+  Order *next = order->next_order;
+  Order *prev = order->prev_order;
+
+  if (next == nullptr) {
+    order->parent_limit->tail_order = prev;
+  } else {
+    next->prev_order = prev;
+  }
+
+  if (prev == nullptr) {
+    order->parent_limit->head_order = next;
+  } else {
+    prev->next_order = next;
+  }
+
+  if (order->parent_limit->head_order == nullptr) {
+    if (order->tag == OrderTag::BID) {
+      m_bids_tree.erase(order->price);
+    } else {
+      m_asks_tree.erase(order->price);
+    }
+  }
+
+  m_orders_idx.erase(order_id);
+  delete order;
 }
 
 int Book::best_bid() {
@@ -90,3 +121,10 @@ std::vector<Trade> Book::execute(int order_id, OrderTag tag, int price,
   std::vector<Trade> t;
   return t;
 }
+
+Book::~Book() {
+  for (auto &[id, order]: m_orders_idx) {
+    delete order;
+  }
+}
+
