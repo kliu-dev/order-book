@@ -1,9 +1,17 @@
-#include "engine.hpp"
+ #include "engine.hpp"
 
 #include <gtest/gtest.h>
 #include <vector>
 #include <stdexcept>
 
+
+// helper function to compare Trade objects
+void compare_trade(const Trade &t, int bid_id, int ask_id, int price, int vol) {
+  EXPECT_EQ(t.bid_id, bid_id);
+  EXPECT_EQ(t.ask_id, ask_id);
+  EXPECT_EQ(t.price, price);
+  EXPECT_EQ(t.vol, vol);
+}
 
 // resting order tests
 TEST(rest, simple_order) {
@@ -108,4 +116,157 @@ TEST(cancel, mult_prices) {
   
   b.cancel(4);
   EXPECT_EQ(b.best_ask(), 100);
+}
+
+// matching algorithm tests
+TEST(match, match_1) {
+  Book b;
+
+  b.add(1, OrderTag::BID, 100, 10);
+  
+  b.add(2, OrderTag::ASK, 200, 10);
+  std::vector<Trade> trades = b.add(3, OrderTag::ASK, 200, 50);
+
+  EXPECT_TRUE(trades.empty());
+
+  trades = b.add(4, OrderTag::BID, 250, 50);
+  
+  ASSERT_EQ(trades.size(), 2u);
+  compare_trade(trades[0], 4, 2, 200, 10);
+  compare_trade(trades[1], 4, 3, 200, 40);
+
+  EXPECT_EQ(b.best_bid(), 100);
+  EXPECT_EQ(b.best_ask(), 200);
+}
+
+TEST(match, match_2) {
+  Book b;
+
+  b.add(1, OrderTag::BID, 100, 10);
+  std::vector<Trade> trades = b.add(2, OrderTag::ASK, 50, 5);
+
+  ASSERT_EQ(trades.size(), 1u);
+  compare_trade(trades[0], 1, 2, 100, 5);
+
+  EXPECT_EQ(b.best_bid(), 100);
+  EXPECT_EQ(b.best_ask(), EMPTY);
+}
+
+TEST(match, match_3) {
+  Book b;
+
+  b.add(1, OrderTag::BID, 100, 10);
+  b.add(2, OrderTag::BID, 100, 30);
+  b.add(3, OrderTag::BID, 100, 20);
+
+  std::vector<Trade> trades = b.add(4, OrderTag::ASK, 50, 100);
+
+  ASSERT_EQ(trades.size(), 3u);
+  compare_trade(trades[0], 1, 4, 100, 10);
+  compare_trade(trades[1], 2, 4, 100, 30);
+  compare_trade(trades[2], 3, 4, 100, 20);
+
+  EXPECT_EQ(b.best_bid(), EMPTY);
+  EXPECT_EQ(b.best_ask(), 50);
+}
+
+TEST(match, match_4) {
+  Book b;
+
+  b.add(1, OrderTag::BID, 75, 100);
+
+  b.add(2, OrderTag::BID, 100, 10);
+  b.add(3, OrderTag::BID, 100, 30);
+  b.add(4, OrderTag::BID, 100, 20);
+
+  std::vector<Trade> trades = b.add(5, OrderTag::ASK, 50, 100);
+
+  ASSERT_EQ(trades.size(), 4u);
+  compare_trade(trades[0], 2, 5, 100, 10);
+  compare_trade(trades[1], 3, 5, 100, 30);
+  compare_trade(trades[2], 4, 5, 100, 20);
+  compare_trade(trades[3], 1, 5, 75, 40);
+
+  EXPECT_EQ(b.best_bid(), 75);
+  EXPECT_EQ(b.best_ask(), EMPTY);
+}
+
+TEST(match, match_5) {
+  Book b;
+
+  b.add(1, OrderTag::BID, 100, 10);
+  b.add(2, OrderTag::BID, 100, 10);
+
+  std::vector<Trade> trades = b.add(3, OrderTag::ASK, 100, 20);
+  
+  ASSERT_EQ(trades.size(), 2u);
+  compare_trade(trades[0], 1, 3, 100, 10);
+  compare_trade(trades[1], 2, 3, 100, 10);
+
+  EXPECT_EQ(b.best_bid(), EMPTY);
+  EXPECT_EQ(b.best_ask(), EMPTY);
+}
+
+TEST(match, match_6) {
+  Book b;
+
+  b.add(1, OrderTag::BID, 100, 10);
+  std::vector<Trade> trades = b.add(2, OrderTag::ASK, 101, 20);
+
+  EXPECT_TRUE(trades.empty());
+}
+
+TEST(match, match_7) {
+  Book b;
+
+  b.add(1, OrderTag::BID, 100, 10);
+  b.add(2, OrderTag::ASK, 50, 20);
+
+  EXPECT_THROW(b.cancel(1), std::invalid_argument);
+  EXPECT_THROW(b.add(1, OrderTag::ASK, 20, 20), std::invalid_argument);
+
+  b.cancel(2);
+  EXPECT_EQ(b.best_ask(), EMPTY);
+}
+
+TEST(match, match_8) {
+  Book b;
+
+  b.add(1, OrderTag::BID, 75, 100);
+
+  b.add(2, OrderTag::BID, 100, 10);
+  b.add(3, OrderTag::BID, 100, 30);
+  b.add(4, OrderTag::BID, 100, 20);
+
+  std::vector<Trade> trades = b.add(5, OrderTag::ASK, 50, 160);
+
+  ASSERT_EQ(trades.size(), 4u);
+  compare_trade(trades[0], 2, 5, 100, 10);
+  compare_trade(trades[1], 3, 5, 100, 30);
+  compare_trade(trades[2], 4, 5, 100, 20);
+  compare_trade(trades[3], 1, 5, 75, 100);
+
+  EXPECT_EQ(b.best_bid(), EMPTY);
+  EXPECT_EQ(b.best_ask(), EMPTY);
+
+}
+
+TEST(match, match_9) {
+  Book b;
+
+  b.add(1, OrderTag::BID, 10, 100);
+
+  b.add(2, OrderTag::BID, 100, 10);
+  b.add(3, OrderTag::BID, 100, 30);
+  b.add(4, OrderTag::BID, 100, 20);
+
+  std::vector<Trade> trades = b.add(5, OrderTag::ASK, 50, 100);
+
+  ASSERT_EQ(trades.size(), 3u);
+  compare_trade(trades[0], 2, 5, 100, 10);
+  compare_trade(trades[1], 3, 5, 100, 30);
+  compare_trade(trades[2], 4, 5, 100, 20);
+
+  EXPECT_EQ(b.best_bid(), 10);
+  EXPECT_EQ(b.best_ask(), 50);
 }
