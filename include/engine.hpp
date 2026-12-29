@@ -3,6 +3,7 @@
 
 #include <map>
 #include <unordered_map>
+#include <unordered_set>
 #include <functional>
 #include <vector>
 
@@ -57,15 +58,18 @@ class Book {
   private:
     std::map<int, Limit, std::greater<int>> m_bids_tree;
     std::map<int, Limit> m_asks_tree;
+
     std::unordered_map<int, Order*> m_orders_idx;
+    std::unordered_set<int> m_all_id;
 
     int m_counter = 0;
 
     template <typename Map>
     void rest_order(Map &tree, Order *order);
     
-    std::vector<Trade> execute(int order_id, OrderTag tag, int price,
-                               int &order_vol);
+    template <typename Map>
+    std::vector<Trade> execute(Map &tree, int order_id, OrderTag tag,
+                               int price, int &order_vol);
 };
 
 #endif

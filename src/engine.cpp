@@ -9,20 +9,19 @@
 
 std::vector<Trade> Book::add(int order_id, OrderTag tag, int price, int order_vol) {
   // check that the order id is not a duplicate
-  if (m_orders_idx.find(order_id) != m_orders_idx.end()) {
+  if (m_all_id.find(order_id) != m_all_id.end()) {
     throw std::invalid_argument("duplicate order id");
   }
+
+  // add to unordered set
+  m_all_id.insert(order_id);
 
   // check if there is a matching trade
   std::vector<Trade> rv;
   if (tag == OrderTag::BID) {
-    if (!m_asks_tree.empty() && m_asks_tree.begin()->first <= price) {
-      rv = execute(order_id, tag, price, order_vol);
-    }
+    rv = execute(m_asks_tree, order_id, tag, price, order_vol);
   } else {
-    if (!m_bids_tree.empty() && m_bids_tree.begin()->first >= price) {
-      rv = execute(order_id, tag, price, order_vol);
-    }
+    rv = execute(m_bids_tree, order_id, tag, price, order_vol);
   }
   
   // remaining is resting order
@@ -116,11 +115,63 @@ void Book::rest_order(Map &tree, Order *order) {
 
 }
 
-std::vector<Trade> Book::execute(int order_id, OrderTag tag, int price,
-                           int &order_vol) {
-  std::vector<Trade> t;
-  return t;
+template <typename Map>
+std::vector<Trade> Book::execute(Map &tree, int order_id, OrderTag tag,
+                                 int price, int &order_vol) {
+  std::vector<Trade> rv;
+
+  while (!tree.empty() && !tree.key_comp()(price, tree.begin()->first)
+         && order_vol > 0) {
+    Limit &limit = tree.begin()->second;
+
+    Order *head = limit.head_order;
+    int id = head->id_number;
+
+    int trade_vol;
+    int trade_price = tree.begin()->first;
+
+    if (head->order_vol <= order_vol) {
+      trade_vol = head->order_vol;
+      order_vol -= head->order_vol;
+      
+      Order *next = head->next_order;
+      if (next == nullptr) {
+        limit.tail_order = nullptr;
+      } else {
+        next->prev_order = nullptr;
+      }
+      limit.head_order = next;
+
+      m_orders_idx.erase(head->id_number);
+      delete head;
+
+    } else {
+      trade_vol = order_vol;
+
+      head->order_vol -= order_vol;
+      order_vol = 0;
+    }
+    
+    limit.total_vol -= trade_vol;
+
+    // remove limit if now empty
+    if (limit.head_order == nullptr) {
+      tree.erase(tree.begin());
+    }
+    
+    Trade t{order_id, order_id, trade_price, trade_vol};
+    if (tag == OrderTag::BID) {
+      t.ask_id = id;
+    } else {
+      t.bid_id = id;
+    }
+
+    rv.push_back(t);
+  }
+
+  return rv;
 }
+
 
 Book::~Book() {
   for (auto &[id, order]: m_orders_idx) {
