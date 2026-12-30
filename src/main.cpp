@@ -1,6 +1,7 @@
 #include "engine.hpp"
 #include "parser.hpp"
 #include "types.hpp"
+#include "utils.hpp"
 
 #include <iostream>
 #include <fstream>
@@ -48,15 +49,7 @@ int main(int argc, char* argv[]) {
 
     try {
       Input input = parse_line(line);
-      std::vector<Trade> trades;
-
-      if (auto* lim = std::get_if<LimitOrder>(&input)) {
-        trades = b.add(lim->order_id, lim->tag, lim->price, lim->order_vol);
-      } else if (auto* mkt = std::get_if<MarketOrder>(&input)) {
-        trades = b.market_order(mkt->order_id, mkt->tag, mkt->order_vol);
-      } else if (auto* cancl = std::get_if<CancelOrder>(&input)) {
-        b.cancel(cancl->order_id);
-      }
+      std::vector<Trade> trades = process(b, input);
 
       for (size_t i = 0; i < trades.size(); i++) {
         Trade t = trades[i];

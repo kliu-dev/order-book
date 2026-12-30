@@ -50,8 +50,9 @@ class Book {
 
     void cancel(int order_id);
 
-    int best_bid();
+    bool has_order(int order_id);
 
+    int best_bid();
     int best_ask();
 
   private:

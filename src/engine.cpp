@@ -108,6 +108,10 @@ void Book::cancel(int order_id) {
   delete order;
 }
 
+bool Book::has_order(int order_id) {
+  return !(m_orders_idx.find(order_id) == m_orders_idx.end());
+}
+
 int Book::best_bid() {
   if (!m_bids_tree.empty()) {
     return m_bids_tree.begin()->first;
