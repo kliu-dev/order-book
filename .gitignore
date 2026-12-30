@@ -9,6 +9,7 @@ build/
 *.dSYM/
 a.out
 book
+build-release/
 
 # CMake
 CMakeCache.txt
