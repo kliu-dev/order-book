@@ -49,6 +49,16 @@ TEST(rest, multiple_orders) {
   EXPECT_EQ(b.best_ask(), 300);
 }
 
+TEST(rest, invalid_price) {
+  Book b;
+  EXPECT_THROW(b.add(1, OrderTag::BID, -10, 20), std::invalid_argument);
+}
+
+TEST(rest, invalid_vol) {
+  Book b;
+  EXPECT_THROW(b.add(1, OrderTag::BID, 10, 0), std::invalid_argument);
+}
+
 // cancel order tests
 TEST(cancel, simple_cancel) {
   Book b;
@@ -269,4 +279,76 @@ TEST(match, match_9) {
 
   EXPECT_EQ(b.best_bid(), 10);
   EXPECT_EQ(b.best_ask(), 50);
+}
+
+// market order tests
+TEST(market_order, sweep_bids) {
+  Book b;
+
+  b.add(1, OrderTag::BID, 100, 10);
+  b.add(2, OrderTag::BID, 200, 10);
+  b.add(3, OrderTag::BID, 300, 10);
+  b.add(4, OrderTag::BID, 400, 10);
+  b.add(5, OrderTag::BID, 500, 10);
+
+  std::vector<Trade> trades = b.market_order(10, OrderTag::ASK, 100);
+
+  ASSERT_EQ(trades.size(), 5u);
+  compare_trade(trades[0], 5, 10, 500, 10);
+  compare_trade(trades[1], 4, 10, 400, 10);
+  compare_trade(trades[2], 3, 10, 300, 10);
+  compare_trade(trades[3], 2, 10, 200, 10);
+  compare_trade(trades[4], 1, 10, 100, 10);
+
+  EXPECT_EQ(b.best_bid(), EMPTY);
+  EXPECT_EQ(b.best_ask(), EMPTY);
+}
+
+TEST(market_order, sweep_asks) {
+  Book b;
+
+  b.add(1, OrderTag::ASK, 100, 10);
+  b.add(2, OrderTag::ASK, 200, 10);
+  b.add(3, OrderTag::ASK, 300, 10);
+  b.add(4, OrderTag::ASK, 400, 10);
+  b.add(5, OrderTag::ASK, 500, 10);
+
+  std::vector<Trade> trades = b.market_order(10, OrderTag::BID, 20);
+
+  ASSERT_EQ(trades.size(), 2u);
+  compare_trade(trades[0], 10, 1, 100, 10);
+  compare_trade(trades[1], 10, 2, 200, 10);
+
+  EXPECT_EQ(b.best_bid(), EMPTY);
+  EXPECT_EQ(b.best_ask(), 300);
+}
+
+TEST(market_order, empty_book) {
+  Book b;
+  b.market_order(10, OrderTag::BID, 20);
+
+  EXPECT_EQ(b.best_bid(), EMPTY);
+  EXPECT_EQ(b.best_ask(), EMPTY);
+}
+
+TEST(market_order, invalid_id) {
+  Book b;
+  b.add(1, OrderTag::ASK, 100, 10);
+  EXPECT_THROW(b.market_order(1, OrderTag::BID, 50), std::invalid_argument);
+}
+
+TEST(market_order, neg_id) {
+  Book b;
+  EXPECT_THROW(b.market_order(-1, OrderTag::BID, 50), std::invalid_argument);
+}
+
+TEST(market_order, invalid_vol) {
+  Book b;
+  EXPECT_THROW(b.market_order(0, OrderTag::BID, -10), std::invalid_argument);
+}
+
+TEST(market_order, dup_order) {
+  Book b;
+  b.market_order(10, OrderTag::BID, 20);
+  EXPECT_THROW(b.add(10, OrderTag::ASK, 20, 20), std::invalid_argument);
 }

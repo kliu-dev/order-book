@@ -13,6 +13,10 @@ void Book::validate_reg(int order_id, int order_vol) {
     throw std::invalid_argument("invalid volume");
   }
 
+  if (order_id <= 0) {
+    throw std::invalid_argument("negative order id");
+  }
+
   if (m_all_id.find(order_id) != m_all_id.end()) {
     throw std::invalid_argument("duplicate order id");
   }
@@ -25,7 +29,7 @@ std::vector<Trade> Book::add(int order_id, OrderTag tag, int price, int order_vo
     throw std::invalid_argument("invalid price");
   }
 
-  validate(order_id, order_vol);
+  validate_reg(order_id, order_vol);
 
   // check if there is a matching trade
   std::vector<Trade> rv;
@@ -51,7 +55,7 @@ std::vector<Trade> Book::add(int order_id, OrderTag tag, int price, int order_vo
 }
 
 std::vector<Trade> Book::market_order(int order_id, OrderTag tag, int order_vol) {
-  validate(order_id, order_vol);
+  validate_reg(order_id, order_vol);
 
   int price;
   std::vector<Trade> rv;
