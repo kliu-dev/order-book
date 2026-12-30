@@ -1,16 +1,14 @@
 #ifndef ENGINE_HPP
 #define ENGINE_HPP
 
+#include "types.hpp"
+
 #include <map>
 #include <unordered_map>
 #include <unordered_set>
 #include <functional>
 #include <vector>
 
-enum class OrderTag {
-  BID,
-  ASK
-};
 
 struct Order;
 struct Limit;

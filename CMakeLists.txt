@@ -4,7 +4,7 @@ project(book CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-add_executable(book src/main.cpp src/engine.cpp)
+add_executable(book src/main.cpp src/engine.cpp src/parser.cpp)
 target_include_directories(book PRIVATE include)
 
 include(FetchContent)
@@ -15,6 +15,12 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(googletest)
 
-add_executable(tests tests/test_book.cpp src/engine.cpp)
+add_executable(tests tests/test_book.cpp tests/test_parser.cpp src/engine.cpp 
+               src/parser.cpp)
+  
+# test for memory errors:
+# target_compile_options(tests PRIVATE -fsanitize=address -g)
+# target_link_options(tests PRIVATE -fsanitize=address)
+
 target_include_directories(tests PRIVATE include)
 target_link_libraries(tests PRIVATE GTest::gtest_main)

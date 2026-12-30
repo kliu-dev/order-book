@@ -14,7 +14,7 @@ void Book::validate_reg(int order_id, int order_vol) {
   }
 
   if (order_id <= 0) {
-    throw std::invalid_argument("negative order id");
+    throw std::invalid_argument("invalid order id");
   }
 
   if (m_all_id.find(order_id) != m_all_id.end()) {
