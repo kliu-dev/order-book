@@ -1,0 +1,8 @@
+limit 1 bid 30.50 50
+limit 2 bid 25.00 100
+limit 3 ask 50.00 100
+market 4 ask 20
+
+limit 5 bid 12.123 10
+limit 6 ask 25.00 60
+cancel 2
